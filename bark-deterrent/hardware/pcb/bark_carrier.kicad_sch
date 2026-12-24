@@ -727,7 +727,7 @@
         )
       )
     )
-    (symbol "Diode:SMAJ18A"
+    (symbol "Diode:SMAJ24A"
       (pin_numbers hide)
       (pin_names
         (offset 1.016)
@@ -743,7 +743,7 @@
           )
         )
       )
-      (property "Value" "SMAJ18A"
+      (property "Value" "SMAJ24A"
         (at 0 -2.54 0)
         (effects
           (font
@@ -778,7 +778,7 @@
           hide
         )
       )
-      (property "ki_description" "400W unidirectional Transient Voltage Suppressor, 18.0Vr, SMA(DO-214AC)"
+      (property "ki_description" "400W unidirectional Transient Voltage Suppressor, 24.0Vr, SMA(DO-214AC)"
         (at 0 0 0)
         (effects
           (font
@@ -796,7 +796,7 @@
           hide
         )
       )
-      (symbol "SMAJ18A_0_1"
+      (symbol "SMAJ24A_0_1"
         (polyline
           (pts
             (xy -0.762 1.27)
@@ -827,7 +827,7 @@
           )
         )
       )
-      (symbol "SMAJ18A_1_1"
+      (symbol "SMAJ24A_1_1"
         (pin passive line
           (at -3.81 0 0)
           (length 2.54)
@@ -4772,7 +4772,7 @@
     (uuid 68e9f74e-33e5-5cac-96c6-94cc26b72662)
   )
   (symbol
-    (lib_id "Diode:SMAJ18A")
+    (lib_id "Diode:SMAJ24A")
     (at 71.12 63.5 270)
     (unit 1)
     (in_bom yes)
@@ -4788,7 +4788,7 @@
         (justify left)
       )
     )
-    (property "Value" "SMAJ18A"
+    (property "Value" "SMAJ24A"
       (at 73.66 64.77 90)
       (effects
         (font
@@ -4815,7 +4815,7 @@
         hide
       )
     )
-    (property "Note" "18 V unidirectional TVS"
+    (property "Note" "24 V unidirectional TVS; stays off if a 24 V adapter is plugged in by mistake"
       (at 71.12 63.5 0)
       (effects
         (font
@@ -9607,7 +9607,7 @@
     )
     (uuid 9856d896-0347-550d-996c-3249f22ce1f4)
   )
-  (text "F1 limits fault current, D1 blocks a reversed supply, D2 clamps surges near 29 V."
+  (text "F1 limits fault current, D1 blocks a reversed supply, D2 clamps surges near 39 V."
     (at 14 83 0)
     (effects
       (font
@@ -9615,7 +9615,7 @@
       )
       (justify left bottom)
     )
-    (uuid 21ccb958-f247-5b2a-bfa6-5d8c4389d5a7)
+    (uuid 51c74745-12ed-576b-b201-852ac1e1924a)
   )
   (text "R1 enables U1 automatically. Fit R2 only to set a higher start voltage."
     (at 136 83 0)
@@ -9647,7 +9647,7 @@
     )
     (uuid 3825cf8d-97db-5e93-b08a-aa53f66fbf7b)
   )
-  (text "GPIO1 reads (VIN / 6): 12 V gives 2.0 V, 18 V gives 3.0 V."
+  (text "GPIO1 reads (VIN / 6): 12 V gives 2.0 V. Bursts stop above 14.5 V."
     (at 136 219 0)
     (effects
       (font
@@ -9655,7 +9655,7 @@
       )
       (justify left bottom)
     )
-    (uuid 84fba6c2-e63d-5545-b0f4-bd7edd8f8c15)
+    (uuid c0fe9112-b01b-52c2-86eb-2e741e3ddb06)
   )
   (sheet_instances
     (path "/"

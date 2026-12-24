@@ -8,6 +8,7 @@
 #include "onset_detector.h"
 #include "pcm.h"
 #include "settings.h"
+#include "burst_guard.h"
 #include "supply_monitor.h"
 #include "sweep.h"
 #include "trigger_policy.h"
@@ -242,6 +243,7 @@ void testSweep() {
   }
   CHECK(lo >= 23000 && hi <= 27000);
   CHECK_EQ(clampUltrasonicHz(15000), kUltrasonicMinHz);
+  CHECK(kUltrasonicMinHz > 22400u);  // clear of the 20 kHz third-octave band
   CHECK_EQ(clampUltrasonicHz(90000), kUltrasonicMaxHz);
   CHECK_EQ(periodTicksForHz(10000000, 25000), 400u);
   CHECK_EQ(periodTicksForHz(10000000, 23000), 435u);
@@ -333,6 +335,59 @@ static void testSupplyMonitor() {
   SupplyMonitor usb_only;  // no 12 V connected
   CHECK(!usb_only.update(0.0f));
   CHECK(usb_only.low());
+  CHECK(!usb_only.high());
+
+  SupplyMonitor battery;  // 13.8 V is fine
+  battery.update(2300.0f);
+  CHECK(!battery.low() && !battery.high());
+
+  SupplyMonitor laptop;  // 19 V adapter: the pin saturates near 3.1 V
+  CHECK(laptop.update(3100.0f));
+  CHECK(!laptop.low());
+  CHECK(laptop.high());
+  for (int i = 0; i < 40; ++i) laptop.update(2370.0f);  // 14.2 V: inside the hysteresis band
+  CHECK(laptop.high());
+  for (int i = 0; i < 40; ++i) laptop.update(2000.0f);
+  CHECK(!laptop.high());
+}
+
+// ---------------------------------------------------------------- burst guard
+
+static void testBurstLimiter() {
+  std::puts("burst limiter: automatic and test bursts share one cooldown and cap");
+  BurstLimiter l;
+  uint64_t t = 1000;
+  CHECK(l.check(t, 5000, 3) == Decision::kTrigger);
+  CHECK_EQ(l.inLastHour(t), 0);  // check() records nothing
+  CHECK(l.claim(t, 5000, 3) == Decision::kTrigger);
+  CHECK(l.claim(t + 4999, 5000, 3) == Decision::kSuppressedCooldown);
+  CHECK(l.claim(t += 5000, 5000, 3) == Decision::kTrigger);
+  CHECK(l.claim(t += 5000, 5000, 3) == Decision::kTrigger);
+  CHECK(l.claim(t += 5000, 5000, 3) == Decision::kSuppressedHourlyCap);
+  CHECK_EQ(l.inLastHour(t), 3);
+  CHECK(l.claim(1000 + TriggerPolicy::kHourMs, 5000, 3) == Decision::kTrigger);  // the first has aged out
+
+  BurstLimiter full;  // never more than the hard maximum, and keeps working once its list is full
+  t = 0;
+  int fired = 0;
+  for (int i = 0; i < 3 * 3600; ++i) fired += full.claim(t += 1000, 1000, 999) == Decision::kTrigger ? 1 : 0;
+  CHECK_EQ(fired, 3 * TriggerPolicy::kMaxPerHourLimit);
+}
+
+static void testCountdown() {
+  std::puts("test countdown: waits 10 s, fires once, can be cancelled");
+  TestCountdown c;
+  CHECK(!c.poll(0));
+  CHECK(c.start(1000, 500));
+  CHECK(!c.start(2000, 900));  // already running
+  CHECK(!c.poll(1000 + kTestCountdownMs - 1));
+  CHECK(c.poll(1000 + kTestCountdownMs));
+  CHECK_EQ(c.burstMs(), 500);
+  CHECK(!c.poll(1000 + kTestCountdownMs + 1));  // only once
+  CHECK(c.start(20000, 500));
+  CHECK(c.cancel());
+  CHECK(!c.cancel());
+  CHECK(!c.poll(60000));
 }
 
 int main() {
@@ -354,6 +409,8 @@ int main() {
   testApplySetting();
   testPcm();
   testSupplyMonitor();
+  testBurstLimiter();
+  testCountdown();
   std::printf("\n%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

@@ -30,15 +30,20 @@ ESP32-S3 dev board, microphone, transducer and button plug into it.
 | Block | Parts | What it does |
 |---|---|---|
 | 12 V input | J1 (5.5/2.1 mm jack, centre positive) or J2 (screw terminal) | Use one, not both |
-| Protection | F1, D1, D2 | 1.1 A resettable fuse, reversed-supply blocking, surge clamp |
+| Protection | F1, D1, D2 | 1.1 A resettable fuse, reversed-supply blocking, surge clamp (SMAJ24A) |
 | 5 V supply | U1 AP63205 | 2 A buck converter for the ESP32, mic and LED |
 | Transducer driver | U2 DRV8871 | H-bridge on GPIO12/13, current limit about 1.9 A. R11/R13 hold it off while the ESP32 boots |
 | Supply sense | R7, R8 | GPIO1 reads the 12 V rail divided by 6 |
 | Status LED | D5 | Repeats the dev board's GPIO48 LED under the case's light pipe |
 
-Use a regulated **12 V DC, 1 A or larger** supply. The parts allow roughly 9–18 V,
-but the 250ET250 transducer does not: keep it at 12 V. D3 keeps USB power out of the 5 V converter, so you can
-have USB plugged in for the serial console while 12 V is on.
+Use a safety-certified **12 V DC, 1–2 A** adapter marked **Class 2** or **LPS**, centre
+positive. The fuse sits after both power inputs, so the adapter itself has to limit a short
+at the jack: don't use a bigger one. Laptop adapters can share this plug at 19–24 V; the
+firmware blocks bursts above 14.5 V, but don't rely on that. Keep the adapter indoors or
+in a weatherproof cover, on a GFCI (RCD) outlet.
+
+D3 keeps USB power out of the 5 V converter, so you can have USB plugged in for the serial
+console while 12 V is on.
 
 ## Connectors
 
@@ -77,10 +82,12 @@ limited to about 100 mA if you have one.
    check that its 3V3 pin reads 3.3 V.
 4. Flash the carrier build: `pio run -e carrier -t upload`. `status` should report a
    12 V supply close to TP1.
-5. Add the mic and check it with `level 20`. Add the transducer last, then `test 500`.
+5. Add the mic and check it with `level 20`. Add the transducer last. Then clear people and pets
+   from in front of it, run `test 500`, and step 2.5 m back during the 10 s countdown.
 
 If the supply is missing or drops below 7 V, the firmware blocks bursts, logs
-`low_supply`, and blinks the LED orange while armed.
+`low_supply`, and blinks the LED orange while armed. Above 14.5 V it blocks bursts, logs
+`high_supply` and blinks orange all the time.
 
 ## Changing the design
 

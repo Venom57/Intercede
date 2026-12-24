@@ -5,7 +5,7 @@ Comment,Designator,Footprint,Quantity,Suggested part,Notes
 22u 16V,"C6,C7",C_1206_3216Metric,2,,X7R
 100n 50V,C9,C_0805_2012Metric,1,,
 SS34,"D1,D3",D_SMA,2,,reverse-polarity protection; stops the 5 V rail back-feeding a USB host
-SMAJ18A,D2,D_SMA,1,,18 V unidirectional TVS
+SMAJ24A,D2,D_SMA,1,,24 V unidirectional TVS; stays off if a 24 V adapter is plugged in by mistake
 1N4148W,D4,D_SOD-123,1,,drops the LED supply to about 4 V so 3.3 V data is valid
 WS2812B,D5,LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm,1,,"mirrors the dev board's GPIO48 LED, under the lid light pipe"
 1.1A,F1,Fuse_1812_4532Metric,1,Littelfuse 1812L110/33MR,"1.1 A hold, 33 V"

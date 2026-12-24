@@ -26,7 +26,7 @@ constexpr int kPinBridgeIn1 = 12;
 constexpr int kPinBridgeIn2 = 13;
 
 // Carrier board only (hardware/pcb): GPIO1 measures the 12 V supply through a
-// 1:6 divider, and bursts are blocked while it is missing or too low. Build
+// 1:6 divider, and bursts are blocked while it is missing, too low or too high. Build
 // with `pio run -e carrier`. On a breadboard GPIO1 floats, so it stays off.
 #ifndef BARK_CARRIER_BOARD
 #define BARK_CARRIER_BOARD 0

@@ -289,7 +289,8 @@ def _add_power_class(dsn: Path) -> None:
 SILK = [
     # text, x, y, size, rotation
     ("BARK DETERRENT v1", 31.5, 87.6, 1.2, 0),
-    ("12V DC  CENTRE +", 6.7, 14.8, 0.8, 0),
+    ("12V ONLY", 4.4, 14.9, 0.9, 0),
+    ("CENTRE +", 4.4, 13.5, 0.8, 0),
     ("+", 24.04, 11.4, 1.2, 0),
     ("-", 29.12, 11.4, 1.2, 0),
     ("TRANSDUCER", 25.5, 84.5, 0.9, 0),

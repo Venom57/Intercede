@@ -6,9 +6,10 @@
 namespace bark {
 
 // Hard limits for the ultrasonic output. The firmware never generates anything
-// outside this range, whatever the settings say. 22 kHz keeps the output above
-// what most people can hear; piezo tweeters lose output well before 40 kHz.
-constexpr uint32_t kUltrasonicMinHz = 22000;
+// outside this range, whatever the settings say. 23 kHz keeps the output clear of
+// the 20 kHz third-octave band (17.8-22.4 kHz), where exposure limits for the
+// public are far stricter; piezo tweeters lose output well before 40 kHz.
+constexpr uint32_t kUltrasonicMinHz = 23000;
 constexpr uint32_t kUltrasonicMaxHz = 40000;
 
 inline uint32_t clampUltrasonicHz(uint32_t hz) {

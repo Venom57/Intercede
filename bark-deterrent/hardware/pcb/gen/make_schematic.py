@@ -33,11 +33,11 @@ BLOCKS = [  # title, x0, y0, x1, y1
 ]
 NOTES = [
     ("Pin order from Lonely Binary's drawing. Wire a board with another pinout to J9.", 298, 156),
-    ("F1 limits fault current, D1 blocks a reversed supply, D2 clamps surges near 29 V.", 14, 83),
+    ("F1 limits fault current, D1 blocks a reversed supply, D2 clamps surges near 39 V.", 14, 83),
     ("R1 enables U1 automatically. Fit R2 only to set a higher start voltage.", 136, 83),
     ("R11/R13 keep both inputs low during reset. R6 limits the current into the piezo.", 14, 183),
     ("D4 lowers the LED supply so its data input accepts 3.3 V.", 136, 169),
-    ("GPIO1 reads (VIN / 6): 12 V gives 2.0 V, 18 V gives 3.0 V.", 136, 219),
+    ("GPIO1 reads (VIN / 6): 12 V gives 2.0 V. Bursts stop above 14.5 V.", 136, 219),
 ]
 
 

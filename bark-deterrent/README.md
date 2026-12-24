@@ -11,7 +11,9 @@ a **DRV8871** H-bridge driving a piezo transducer. All pins live in
 > **Starter project.** The decision logic is unit tested on a PC, but the
 > firmware hasn't been run on real hardware yet. Expect to adjust pins, mic
 > gain and thresholds. It ships in **dry-run mode**: it logs and flashes
-> "would fire" but never emits ultrasound until you arm it.
+> "would fire" but only makes ultrasound if you arm it or run a test burst.
+>
+> **Read [Using it safely](#using-it-safely) before you power it or put it up.**
 
 ## How it works
 
@@ -30,7 +32,7 @@ INMP441 ──I2S──▶ audio task ──250 ms slices──▶ detector ─�
   the threshold (default 2 of 4, so about 1 s). It then waits out a cooldown
   (default 5 s) and never fires more than the hourly cap (default 12).
 - **Ultrasonic:** MCPWM drives the H-bridge with two opposite square waves
-  sweeping 23–27 kHz. The output is hard-limited to 22–40 kHz and 2 s per
+  sweeping 23–27 kHz. The output is hard-limited to 23–40 kHz and 2 s per
   burst, whatever the settings say. Both bridge inputs are held low whenever
   it isn't bursting.
 
@@ -43,7 +45,7 @@ INMP441 ──I2S──▶ audio task ──250 ms slices──▶ detector ─�
 | DRV8871 H-bridge breakout | 6.5–45 V, handles 25 kHz PWM |
 | 25 kHz ultrasonic transmitter | The case is sized for the Pro-Wave **250ET250**: 25.0 mm across, 11.9 mm deep, sealed for outdoor use ([choices](#choosing-the-transducer)). **Not** a regular speaker (they stop at ~20 kHz), and not a 40 kHz distance sensor |
 | 22 Ω resistor | In series with the piezo, to tame the current spikes at each edge |
-| 12 V supply | For the bridge; power the ESP32 from USB or a 5 V buck converter |
+| 12 V adapter | Safety-certified, 12 V DC, 1–2 A, marked Class 2 or LPS. For the bridge; power the ESP32 from USB or a 5 V buck converter |
 
 There are two ways to put it together:
 
@@ -88,8 +90,9 @@ The sound level is the guaranteed minimum at 30 cm with 10 Vrms.
   similar. A [distributor](https://www.tecnosens.it/en/ultrasonic) gives that one as 25 mm
   across. Its depth isn't confirmed here: check the drawing before buying.
   Up to about 12.5 mm deep fits the case as printed.
-- **Keep the supply at 12 V.** That drives it at about 11.6 Vrms. An 18 V supply would
-  exceed the 250ET250's limit.
+- **Use only a 12 V supply.** That drives it at about 11.6 Vrms. An 18 V supply would
+  exceed the 250ET250's limit. The carrier board blocks bursts above 14.5 V; a breadboard
+  build can't check.
 - **Narrow the sweep.** These parts are only loud within about 1 kHz of their centre,
   which can be anywhere from 24 to 26 kHz. Send `set freq 24000 26000` once.
 
@@ -118,31 +121,37 @@ and MCPWM drivers.
 | Teal breathing | Listening, **dry run** (never emits) |
 | Green breathing | Listening, **armed** |
 | Purple | Capture/record mode (sending clips to the PC) |
-| Slow orange blink | Armed, but the 12 V supply is missing or low (carrier board) |
+| Slow orange blink | Carrier board: the supply is too high, or it's armed and the 12 V supply is missing or low |
 | Fast red blink | Hardware error, see the serial log |
 | Dim white blip | Loud sound heard |
 | Yellow | Bark-positive slice |
 | Magenta | Dry run: it **would** have fired |
+| Red and white blinking | Test burst counting down: step away, or press to cancel |
 | Red, solid | Ultrasonic burst in progress |
-| Orange flash | Bark episode, but blocked by cooldown, hourly cap or low supply |
+| Fast orange blink | Refused: no trained model to arm, or a test is blocked |
+| Orange flash | Bark episode, but blocked by cooldown, hourly cap or the supply |
 | Cyan blip | Training clip sent |
 
-**BOOT button:** press to toggle armed / dry run; hold 2 s for a 500 ms test burst.
+**BOOT button:** press to toggle armed / dry run. Hold for 2 s to start a **10-second
+countdown** to a 500 ms test burst; press again to cancel. It won't arm until you've
+loaded a trained bark model.
 
 ## Serial console
 
 ```
 status                 settings, counters, noise floor
 arm | disarm           enable bursts | dry run (log only)
+arm force              arm without a bark model, until the next restart
 set threshold 0.8      bark score needed per slice (0.05-0.99)
 set k 2 / set n 4      k positive slices within the last n (250 ms each)
 set cooldown 5000      ms between bursts
 set maxhour 12         bursts allowed per rolling hour
 set burst 800          burst length, ms (100-2000)
-set freq 23000 27000   sweep range, Hz (22000-40000)
+set freq 23000 27000   sweep range, Hz (23000-40000)
 set sweep 120          sweep period, ms
 defaults               restore default settings (also disarms)
-test [ms]              fire one burst now, even in dry run
+test [ms]              fire one burst after a 10 s countdown, even in dry run
+stop                   cancel a test countdown
 capture on|off         send loud sounds to the PC as 1 s clips
 rec <seconds>          send continuous audio to the PC as 1 s clips
 scores on|off          print every slice score
@@ -154,7 +163,7 @@ Settings are saved to flash and survive a reboot. Each event is one CSV-style
 line, so you can log the serial port to a file and graph it later:
 
 ```
-EVT,<uptime_ms>,<bark|would_fire|burst|burst_busy|cooldown|hourly_cap|low_supply>,<score>,<bursts_last_hour>
+EVT,<uptime_ms>,<bark|would_fire|burst|burst_busy|cooldown|hourly_cap|low_supply|high_supply>,<score>,<bursts_last_hour>
 STAT,<uptime_ms>,floor=-61.8,slices=...,barks=...,bursts=...,would_fire=...,suppressed=...,overruns=...
 ```
 
@@ -169,8 +178,9 @@ With the carrier build, `STAT` lines also end with `supply=<volts>`.
 2. Run `level 20` and talk or clap. RMS should sit well below 0 dBFS and the
    peak should never hit `CLIPPING`. If it does, raise `kMicShift` in
    `config.h`. If even loud sounds barely move the bar, lower it.
-3. Run `test 1000` with the piezo connected. You won't hear it. Check it with
-   a cheap **bat detector**, or an oscilloscope across the piezo.
+3. Clear the area of people and pets, point the piezo away from you, run `test 1000`
+   and step at least 2.5 m back during the countdown. You may not hear it even though
+   it's loud. Check it with a cheap **bat detector**, or an oscilloscope across the piezo.
 4. Play a dog-barking video near the mic (or say "woof! woof!"). The
    placeholder detector should flash yellow, then magenta ("would fire").
    Claps are too short (under 60 ms) to count as bark-like.
@@ -214,10 +224,14 @@ Leave it in dry run for a few days with the serial output logged to a file.
 Count the `would_fire` events against what actually happened. Raise
 `threshold` or `k` if it fires on the wrong things. Once you're happy, `arm`.
 
+It refuses to arm on the placeholder detector, which would punish your dog for any
+loud sound. `arm force` overrides that until the next restart. It's meant for short
+bench tests with no animals nearby.
+
 ## Tests
 
 ```sh
-make -C test/host                          # C++ logic: policy, sound gate, sweep, settings, supply
+make -C test/host                          # C++ logic: policy, burst limits, sound gate, sweep, settings, supply
 python -m unittest discover -s tools       # serial clip parser
 ```
 
@@ -239,17 +253,61 @@ hardware/pcb/             carrier board: KiCad files, Gerbers, parts list
 hardware/case/            3D-printed case: STL files, STEP model, print guide
 ```
 
+## Using it safely
+
+Nothing here has been built or tested yet. Have someone qualified check it before you use it.
+
+**Power**
+
+- Use a safety-certified **12 V DC, 1–2 A** adapter marked **Class 2** or **LPS**, with a
+  5.5 × 2.1 mm plug, centre positive. Laptop adapters can share this plug at 19–24 V:
+  don't use one.
+- Keep the adapter indoors, or use an outdoor-rated one in a weatherproof cover. Plug it
+  into a GFCI (RCD) outlet, and run only the 12 V cable outside.
+- Keep every cable out of a dog's reach.
+
+**Where to put it**
+
+- Mount it **at least 2.2 m up**, out of children's reach and above head height: the roof
+  stands well out from the wall.
+- Keep it **at least 2.5 m** from where people sit or play, and from where the dog rests.
+- Check the wall for hidden cables and pipes before you drill.
+
+**Sound**
+
+You may not hear it, but it's loud. These are estimates for the 250ET250 straight ahead
+at 12 V, from the maker's typical curve:
+
+| Distance | Loudest moment of the sweep |
+|---|---|
+| 0.3 m | about 120 dB |
+| 1 m | about 109 dB |
+| 2.5 m | about 100 dB |
+
+- Some children and young adults can hear these frequencies. If anyone notices pain,
+  pressure, ringing or a headache, switch it off.
+- Never run a test burst with a person or pet within 2.5 m in front.
+
+**Animals**
+
+- Never aim it at a dog that is tied up, crated or kennelled, or at hutches, cages or
+  aviaries. The dog must always be able to walk away.
+- It reaches every animal in range, including cats, rabbits and rodents, and dogs that
+  weren't barking.
+- Stop using it if the dog cowers, hides, shakes or barks more.
+
+**The law**
+
+Some places restrict devices that train animals with unpleasant sounds, and noise or
+nuisance rules can apply next to neighbours. Check yours first.
+
 ## Things to keep in mind
 
 - **Results vary.** Many dogs get used to ultrasonic deterrents, and deaf or
   older dogs won't react. It works best alongside reward-based training. Use
   the logs to see whether barking is actually going down.
-- **It reaches every animal in range**, including your own cats, rabbits or
-  rodents, and dogs that weren't barking.
-- **People:** the output never goes below 22 kHz, but some young people hear
-  close to that. Test with your household.
-- The cooldown and hourly cap exist so a mistake can't turn into continuous
-  output. Keep them.
+- The cooldown and hourly cap also cover test bursts. They are there to stop a mistake
+  becoming continuous output, so keep them.
 
 ## Troubleshooting
 

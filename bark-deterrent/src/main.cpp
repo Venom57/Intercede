@@ -6,7 +6,8 @@
 //                                           +--> training clips --> loop() --> serial    +--> ultrasonic burst / LED / log
 //
 // Ships in DRY RUN mode: it detects and logs "would_fire" but never emits
-// ultrasound until you type `arm` (or press BOOT). Watch the logs for a few
+// ultrasound until you type `arm` (or press BOOT), except for a test burst. It
+// won't arm until a trained bark model is loaded. Watch the logs for a few
 // days first and tune the threshold so it doesn't fire on the wrong sounds.
 #include <Arduino.h>
 #include <esp_heap_caps.h>
@@ -18,6 +19,7 @@
 #include <cstring>
 
 #include "audio_input.h"
+#include "burst_guard.h"
 #include "config.h"
 #include "console.h"
 #include "detector.h"
@@ -51,9 +53,15 @@ struct Stats {
 Stats g_stats;
 
 std::atomic<bool> g_hw_error{false};
-std::atomic<bool> g_supply_low{false};  // only ever true with the carrier board
+std::atomic<bool> g_supply_low{false};   // only ever true with the carrier board
+std::atomic<bool> g_supply_high{false};  // same
 std::atomic<float> g_supply_volts{0.0f};
 std::atomic<uint16_t> g_bursts_last_hour{0};
+
+SemaphoreHandle_t g_limiter_lock = nullptr;
+bark::BurstLimiter g_limiter;       // every real burst, automatic or test
+bark::TestCountdown g_test;         // loop() only
+
 std::atomic<float> g_last_score{0.0f};
 std::atomic<float> g_floor_db{-90.0f};
 std::atomic<float> g_level_db{-90.0f};
@@ -142,11 +150,14 @@ void refreshLedMode() {
     ledSetMode(LedMode::kCapture);
   } else {
     const bool armed = getSettings().armed;
-    ledSetMode(!armed ? LedMode::kDryRun : (g_supply_low.load() ? LedMode::kLowSupply : LedMode::kArmed));
+    const bool fault = g_supply_high.load() || (armed && g_supply_low.load());
+    ledSetMode(fault ? LedMode::kSupplyFault : (armed ? LedMode::kArmed : LedMode::kDryRun));
   }
 }
 
 // ===================================================================== supply
+
+bool logSupply();
 
 void updateSupply(bool announce) {
   static bark::SupplyMonitor monitor;
@@ -154,10 +165,41 @@ void updateSupply(bool announce) {
   const bool changed = monitor.update(static_cast<float>(analogReadMilliVolts(kPinSupplySense)));
   g_supply_volts.store(monitor.volts());
   g_supply_low.store(monitor.low());
-  if (changed && announce) {
-    logLine(monitor.low() ? "E 12 V supply is missing or low (%.1f V): bursts blocked" : "I 12 V supply OK (%.1f V)",
-            monitor.volts());
+  g_supply_high.store(monitor.high());
+  if ((changed && announce) || (monitor.high() && !announce)) logSupply();
+}
+
+// Returns false, and says why, if the supply is wrong for driving the transducer.
+bool logSupply() {
+  const float v = g_supply_volts.load();
+  if (g_supply_high.load()) {
+    logLine("E supply is too high (%.1f V or more): unplug it and use a 12 V adapter. Bursts blocked", v);
+    return false;
   }
+  if (g_supply_low.load()) {
+    logLine("E 12 V supply is missing or low (%.1f V): bursts blocked", v);
+    return false;
+  }
+  if (kHasSupplySense) logLine("I 12 V supply OK (%.1f V)", v);
+  return true;
+}
+
+bool supplyBad() { return g_supply_low.load() || g_supply_high.load(); }
+
+// ===================================================================== burst limits
+
+bark::Decision burstAllowed(const bark::Settings& s) {
+  xSemaphoreTake(g_limiter_lock, portMAX_DELAY);
+  const bark::Decision d = g_limiter.check(nowMs64(), s.cooldown_ms, s.max_per_hour);
+  xSemaphoreGive(g_limiter_lock);
+  return d;
+}
+
+bark::Decision claimBurst(const bark::Settings& s) {
+  xSemaphoreTake(g_limiter_lock, portMAX_DELAY);
+  const bark::Decision d = g_limiter.claim(nowMs64(), s.cooldown_ms, s.max_per_hour);
+  xSemaphoreGive(g_limiter_lock);
+  return d;
 }
 
 // ===================================================================== audio task
@@ -328,11 +370,18 @@ void inferenceTask(void*) {
         break;
       case bark::Decision::kTrigger:
         g_stats.barks.fetch_add(1);
-        if (s.armed && g_supply_low.load()) {
+        if (s.armed && supplyBad()) {
           g_stats.suppressed.fetch_add(1);
           ledFlash(LedFlash::kSuppressed);
-          logEvent("low_supply", score, last_hour);
+          logEvent(g_supply_high.load() ? "high_supply" : "low_supply", score, last_hour);
         } else if (s.armed) {
+          const bark::Decision limit = claimBurst(s);  // a test burst may have used up the cooldown or cap
+          if (limit != bark::Decision::kTrigger) {
+            g_stats.suppressed.fetch_add(1);
+            ledFlash(LedFlash::kSuppressed);
+            logEvent(limit == bark::Decision::kSuppressedCooldown ? "cooldown" : "hourly_cap", score, last_hour);
+            break;
+          }
           const BurstParams p{s.burst_ms, s.freq_lo_hz, s.freq_hi_hz, s.sweep_period_ms};
           if (ultrasonicBurst(p)) {
             g_stats.bursts.fetch_add(1);
@@ -387,7 +436,8 @@ void printStatus() {
           static_cast<unsigned long>(g_rec_clips_left.load()));
   logLine("I noise floor %.1f dBFS, last score %.2f", g_floor_db.load(), g_last_score.load());
   if (kHasSupplySense) {
-    logLine("I 12 V supply: %.1f V%s", g_supply_volts.load(), g_supply_low.load() ? " (LOW: bursts blocked)" : "");
+    logLine("I 12 V supply: %.1f V%s", g_supply_volts.load(), 
+            g_supply_high.load() ? " (TOO HIGH: bursts blocked)" : (g_supply_low.load() ? " (LOW: bursts blocked)" : ""));
   }
   logLine("I free heap: internal %u, PSRAM %u",
           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
@@ -409,15 +459,17 @@ void printHelp() {
   logLine("I commands:");
   logLine("I   status                 settings, counters, noise floor");
   logLine("I   arm | disarm           enable bursts | dry run (log only)");
+  logLine("I   arm force              arm without a bark model, until the next restart");
   logLine("I   set threshold 0.8      bark score needed per slice (0.05-0.99)");
   logLine("I   set k 2 / set n 4      k positive slices within the last n (250 ms each)");
   logLine("I   set cooldown 5000      ms between bursts");
   logLine("I   set maxhour 12         bursts allowed per rolling hour");
   logLine("I   set burst 800          burst length, ms (100-2000)");
-  logLine("I   set freq 23000 27000   sweep range, Hz (22000-40000)");
+  logLine("I   set freq 23000 27000   sweep range, Hz (23000-40000)");
   logLine("I   set sweep 120          sweep period, ms");
   logLine("I   defaults               restore default settings (also disarms)");
-  logLine("I   test [ms]              fire one burst now, even in dry run");
+  logLine("I   test [ms]              fire one burst after a 10 s countdown, even in dry run");
+  logLine("I   stop                   cancel a test countdown");
   logLine("I   capture on|off         send loud sounds to the PC as 1 s clips");
   logLine("I   rec <seconds>          send continuous audio to the PC as 1 s clips");
   logLine("I   scores on|off          print every slice score");
@@ -425,12 +477,48 @@ void printHelp() {
   logLine("I   reboot");
 }
 
-void testBurst(uint16_t ms) {
-  if (g_supply_low.load()) {
-    logLine("E 12 V supply is missing or low (%.1f V): burst blocked", g_supply_volts.load());
+// Says why a test burst isn't allowed, if it isn't.
+bool testAllowed(bark::Decision d) {
+  if (d == bark::Decision::kTrigger) return true;
+  ledFlash(LedFlash::kRefused);
+  logLine(d == bark::Decision::kSuppressedCooldown ? "E too soon after the last burst: wait for the cooldown"
+                                                   : "E hourly cap reached: no more bursts for now");
+  return false;
+}
+
+void startTest(uint16_t ms) {
+  if (g_test.active()) {
+    logLine("E a test is already counting down ('stop' cancels it)");
+    return;
+  }
+  if (supplyBad()) {
+    logSupply();
+    ledFlash(LedFlash::kRefused);
+    return;
+  }
+  if (!testAllowed(burstAllowed(getSettings()))) return;
+  g_test.start(nowMs64(), ms);
+  ledFlash(LedFlash::kCountdown, bark::kTestCountdownMs);
+  logLine("I TEST BURST IN %lu s. Step at least 2.5 m back, with no people or pets in front. "
+          "Press the button or type 'stop' to cancel.",
+          static_cast<unsigned long>(bark::kTestCountdownMs / 1000));
+}
+
+bool cancelTest() {
+  if (!g_test.cancel()) return false;
+  ledFlash(LedFlash::kCountdown, 1);
+  logLine("I test burst cancelled");
+  return true;
+}
+
+void fireTest(uint16_t ms) {
+  if (supplyBad()) {
+    logSupply();
+    ledFlash(LedFlash::kRefused);
     return;
   }
   const bark::Settings s = getSettings();
+  if (!testAllowed(claimBurst(s))) return;
   const BurstParams p{ms, s.freq_lo_hz, s.freq_hi_hz, s.sweep_period_ms};
   if (ultrasonicBurst(p)) {
     ledFlash(LedFlash::kFiring, ms);
@@ -441,7 +529,14 @@ void testBurst(uint16_t ms) {
   }
 }
 
-void setArmed(bool armed) {
+// Without a trained model the placeholder detector reacts to any short, loud
+// sound, so arming then takes a deliberate `arm force`.
+void setArmed(bool armed, bool force = false) {
+  if (armed && !detectorInfo().is_ml && !force) {
+    ledFlash(LedFlash::kRefused);
+    logLine("E not armed: no trained bark model, so it would fire at any loud sound. Train one (see README).");
+    return;
+  }
   bark::Settings s = getSettings();
   s.armed = armed;
   putSettings(s);
@@ -462,8 +557,11 @@ void handleCommand(char* line) {
   } else if (strcmp(cmd, "status") == 0) {
     printStatus();
   } else if (strcmp(cmd, "arm") == 0) {
-    setArmed(true);
+    setArmed(true, argv[1] && strcmp(argv[1], "force") == 0);
+  } else if (strcmp(cmd, "stop") == 0) {
+    if (!cancelTest()) logLine("I nothing to stop");
   } else if (strcmp(cmd, "disarm") == 0) {
+    cancelTest();
     setArmed(false);
   } else if (strcmp(cmd, "set") == 0) {
     bark::Settings s = getSettings();
@@ -486,7 +584,7 @@ void handleCommand(char* line) {
     long ms = argv[1] ? strtol(argv[1], nullptr, 10) : 500;
     if (ms < bark::limits::kBurstMinMs) ms = bark::limits::kBurstMinMs;
     if (ms > bark::limits::kBurstMaxMs) ms = bark::limits::kBurstMaxMs;
-    testBurst(static_cast<uint16_t>(ms));
+    startTest(static_cast<uint16_t>(ms));
   } else if (strcmp(cmd, "capture") == 0) {
     const bool on = argv[1] && strcmp(argv[1], "on") == 0;
     g_capture_onsets.store(on);
@@ -516,7 +614,8 @@ void handleCommand(char* line) {
   }
 }
 
-// BOOT button: short press toggles armed / dry run, hold 2 s for a test burst.
+// BOOT button: short press toggles armed / dry run, hold 2 s to start the test
+// countdown. Any press during the countdown cancels it and does nothing else.
 void handleButton() {
   static bool was_down = false;
   static uint32_t down_at = 0;
@@ -526,12 +625,12 @@ void handleButton() {
   const uint32_t now = millis();
   if (down && !was_down) {
     down_at = now;
-    long_done = false;
+    long_done = cancelTest();
   }
   if (down && !long_done && now - down_at >= 2000) {
     long_done = true;
     ledFlash(LedFlash::kButton);
-    testBurst(500);
+    startTest(500);
   }
   if (!down && was_down && !long_done && now - down_at >= 30) {
     ledFlash(LedFlash::kButton);
@@ -564,6 +663,7 @@ void setup() {
   delay(200);
 
   g_settings_lock = xSemaphoreCreateMutex();
+  g_limiter_lock = xSemaphoreCreateMutex();
   g_settings = settingsLoad();
 
   logLine("I bark-deterrent starting");
@@ -577,6 +677,10 @@ void setup() {
   if (!detectorBegin()) {
     logLine("E detector failed to start");
     g_hw_error.store(true);
+  }
+  if (getSettings().armed && !detectorInfo().is_ml) {  // before the detector task can fire
+    setArmed(false);
+    logLine("I it was armed before the restart, but there's no trained bark model: back to dry run");
   }
   if (!allocateBuffers(detectorInfo().slice_samples)) {
     logLine("E out of memory allocating audio buffers");
@@ -598,7 +702,7 @@ void setup() {
     logLine("I no Edge Impulse model found: using the placeholder detector (any short loud sound).");
     logLine("I collect clips with tools/capture_clips.py and train a model - see README.");
   }
-  logLine("I type 'help' for commands. BOOT button: press = arm/disarm, hold 2 s = test burst.");
+  logLine("I type 'help' for commands. BOOT button: press = arm/disarm, hold 2 s = test burst after a 10 s countdown.");
 }
 
 void loop() {
@@ -610,6 +714,7 @@ void loop() {
 
   if (consoleReadLine(line, sizeof(line))) handleCommand(line);
   handleButton();
+  if (g_test.poll(nowMs64())) fireTest(g_test.burstMs());
 
   Clip* c = nullptr;
   while (g_clip_ready != nullptr && xQueueReceive(g_clip_ready, &c, 0) == pdTRUE) {

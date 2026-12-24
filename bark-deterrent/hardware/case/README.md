@@ -4,6 +4,9 @@ An outdoor wall or post box for the [carrier board](../pcb/README.md), the Lonel
 ESP32-S3 and one ultrasonic transducer. With the roof and mounting ears it is about
 118 mm wide and 168 mm tall, and it stands 113 mm off the wall.
 
+> **Read [Using it safely](../../README.md#using-it-safely) first:** it covers the power
+> adapter, mounting height, and distances from people and animals.
+>
 > Nothing here has been printed or weather-tested yet. Have someone qualified check the
 > design before you use it, and print the ring, lid and retainer first to test the fits.
 
@@ -16,7 +19,7 @@ ESP32-S3 and one ultrasonic transducer. With the roof and mounting ears it is ab
 | Transducer | **25.0 mm** across and 11.9 mm deep without its pins (Pro-Wave 250ET250). The ring's pocket is 25.6 mm across, and it takes a can up to about **12.5 mm** deep |
 | INMP441 board | **Round, 14 mm**, two rows of three pins, sound hole in the centre. Some sellers ship a rectangular board, which won't fit |
 | Dev board | Lonely Binary Gold Edition, two USB-C ports on the bottom edge |
-| 12 V plug | 5.5 × 2.1 mm, straight, body no more than 12 mm across |
+| 12 V plug | 5.5 × 2.1 mm, straight, body no more than 12 mm across, on a certified 12 V, 1–2 A adapter marked Class 2 or LPS |
 
 A different transducer needs only a new `adapter.stl` and `grille.stl`. The model takes
 15–51 mm across and 8–30 mm deep.
@@ -63,6 +66,9 @@ about 224 g.
 - **Microphone:** the bare side faces the port, with the pin rows above and below it. The
   solder joints sit in the two slots.
 - **Gland hole:** leave the knockout in the bottom closed unless you hard-wire 12 V.
+- **Where to mount it:** at least 2.2 m up and out of children's reach, and at least 2.5 m
+  from where people sit or play and from where the dog rests. Check the wall for hidden
+  cables and pipes before you drill.
 - **Mounting:** drive the top screw into the wall first (head 7–9 mm across), hang the box on
   its keyhole, then add the bottom screw. The two screws sit about 153 mm apart.
 - **Top lid screws:** they are under the roof. Use a 2 mm hex driver with a shaft of 60 mm

@@ -30,7 +30,7 @@ constexpr Rgb kOff{0, 0, 0};
 constexpr uint32_t kFlashCount = static_cast<uint32_t>(LedFlash::kCount);
 
 // Default length of each flash, indexed by LedFlash.
-constexpr uint32_t kDefaultMs[kFlashCount] = {60, 120, 250, 300, 800, 800, 400};
+constexpr uint32_t kDefaultMs[kFlashCount] = {60, 120, 250, 300, 800, 800, 500, 1500, 400};
 
 std::atomic<uint8_t> s_mode{static_cast<uint8_t>(LedMode::kBooting)};
 std::atomic<uint32_t> s_flash_until[kFlashCount];
@@ -53,6 +53,8 @@ bool flashActive(LedFlash f, uint32_t now) {
 Rgb flashColor(LedFlash f, uint32_t now) {
   switch (f) {
     case LedFlash::kFiring: return kRed;
+    case LedFlash::kCountdown: return ((now / 250) % 2 == 0) ? kRed : kWhite;
+    case LedFlash::kRefused: return ((now / 125) % 2 == 0) ? kOrange : kOff;
     case LedFlash::kWouldFire: return kMagenta;
     case LedFlash::kSuppressed: return kOrange;
     case LedFlash::kBark: return kYellow;
@@ -68,7 +70,7 @@ Rgb baseColor(LedMode mode, uint32_t now) {
     case LedMode::kBooting: return scale(kBlue, breathe(now, 1000));
     case LedMode::kDryRun: return scale(kTeal, breathe(now, 3000));
     case LedMode::kArmed: return scale(kGreen, breathe(now, 3000));
-    case LedMode::kLowSupply: return ((now / 500) % 2 == 0) ? kOrange : kOff;
+    case LedMode::kSupplyFault: return ((now / 500) % 2 == 0) ? kOrange : kOff;
     case LedMode::kCapture: return kPurple;
     case LedMode::kError: return ((now / 150) % 2 == 0) ? kRed : kOff;
   }
@@ -77,8 +79,8 @@ Rgb baseColor(LedMode mode, uint32_t now) {
 
 void ledTask(void*) {
   // Highest priority first.
-  constexpr LedFlash kPriority[] = {LedFlash::kButton, LedFlash::kFiring, LedFlash::kWouldFire,
-                                    LedFlash::kSuppressed, LedFlash::kBark, LedFlash::kClip,
+  constexpr LedFlash kPriority[] = {LedFlash::kFiring, LedFlash::kCountdown, LedFlash::kRefused, LedFlash::kButton,
+                                    LedFlash::kWouldFire, LedFlash::kSuppressed, LedFlash::kBark, LedFlash::kClip,
                                     LedFlash::kSound};
   Rgb last{1, 2, 3};
   for (;;) {
