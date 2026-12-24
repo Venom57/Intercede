@@ -1,8 +1,8 @@
 # 3D-printed case
 
 An outdoor wall or post box for the [carrier board](../pcb/README.md), the Lonely Binary
-ESP32-S3 and one ultrasonic transducer. Outside size is about 94 × 112 mm, and it stands
-77 mm off the wall including the transducer tube.
+ESP32-S3 and one ultrasonic transducer. With the roof and mounting ears it is about
+118 mm wide and 168 mm tall, and it stands 113 mm off the wall.
 
 > Nothing here has been printed or weather-tested yet. Have someone qualified check the
 > design before you use it, and print the ring, lid and retainer first to test the fits.
@@ -24,12 +24,13 @@ A different transducer needs only a new `adapter.stl` and `grille.stl`. The mode
 ## What to print
 
 Each STL is already laid flat. None should need supports. Use PETG or ASA outdoors;
-PLA softens in the sun.
+PLA softens in the sun. The base is the big one: 118 × 168 mm on the bed, 113 mm tall and
+about 224 g.
 
 | File | Part | Material | Walls / infill |
 |---|---|---|---|
-| `base.stl` | Box | PETG or ASA | 4 / 25% |
-| `lid.stl` | Lid with hood | PETG or ASA | 3 / 25% |
+| `base.stl` | Box with roof | PETG or ASA | 4 / 25% |
+| `lid.stl` | Front lid | PETG or ASA | 3 / 25% |
 | `eye.stl` | Transducer tube | PETG or ASA | 3 / 30% |
 | `adapter.stl` | Transducer ring | PETG or ASA | 3 / 20% |
 | `grille.stl` | Grille | PETG or ASA | 2 / 100% |
@@ -62,5 +63,16 @@ PLA softens in the sun.
 - **Microphone:** the bare side faces the port, with the pin rows above and below it. The
   solder joints sit in the two slots.
 - **Gland hole:** leave the knockout in the bottom closed unless you hard-wire 12 V.
-- **Rain:** the gaskets and silicone are meant to keep rain out, but the case has no
-  tested waterproof rating. Mount it hood up, and leave the drain hole clear.
+- **Mounting:** drive the top screw into the wall first (head 7–9 mm across), hang the box on
+  its keyhole, then add the bottom screw. The two screws sit about 153 mm apart.
+- **Top lid screws:** they are under the roof. Use a 2 mm hex driver with a shaft of 60 mm
+  or longer.
+- **Rain:** the roof is meant to keep off rain slanting up to about 65° from straight down at
+  the mic and button, 47° at the status light, and 31° at the top of the transducer's face.
+  Those angles are calculated, not tested, and the case has no tested waterproof rating.
+  Mount it roof up, and leave the drain hole clear.
+
+## Roof size
+
+The roof reaches 48 mm past the lid and 12 mm past each side. In the model, `roof_reach` can
+be 20–65 mm, `roof_side` 9–20 mm and `roof_slope` 5–10°. Only `base.stl` changes.
