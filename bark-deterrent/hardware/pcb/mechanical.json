@@ -130,14 +130,50 @@
   "cable_headers": [
     {
       "ref": "J4",
-      "what": "INMP441 microphone, 1x6 2.54 mm header, cable to the mic in the case wall"
+      "what": "INMP441 microphone, 1x6 2.54 mm pin header, cable to the mic in the lid",
+      "x": 41.5,
+      "pins_y": [
+        45.3,
+        58.0
+      ]
     },
     {
       "ref": "J5",
-      "what": "External push button, 1x2 2.54 mm header (parallel to the BOOT button)"
+      "what": "External push button, 1x2 2.54 mm pin header (parallel to the BOOT button)",
+      "x": 36.5,
+      "pins_y": [
+        57.46,
+        60.0
+      ]
+    },
+    {
+      "ref": "J8",
+      "what": "Spare GPIO, 1x5 2.54 mm pin header",
+      "x": 75.5,
+      "pins_y": [
+        11.84,
+        22.0
+      ]
+    },
+    {
+      "ref": "J9",
+      "what": "Wire mode, 2x6 2.54 mm pin header",
+      "x": [
+        37.0,
+        39.54
+      ],
+      "pins_y": [
+        7.8,
+        20.5
+      ]
     }
   ],
   "max_component_height_elsewhere": 12.0,
-  "notes": "J4/J5 positions are set by the layout; they are cable-connected, so the case only needs cable slack. Electrolytic capacitor up to 8 mm dia x 10.5 mm tall.",
-  "_verified": "J1, J2 and J3 sizes and facing were measured from KiCad's 3D models (kicad-packages3D 7.0.11). Header spacing, pin order and dev board outline match Espressif's DevKitC-1 documents. USB positions and heights are assumptions."
+  "notes": "Electrolytic capacitor up to 8 mm dia x 10.5 mm tall.",
+  "_verified": "J1, J2 and J3 sizes and facing were measured from KiCad's 3D models (kicad-packages3D 7.0.11). Header spacing, pin order and dev board outline match Espressif's DevKitC-1 documents. USB positions and heights are assumptions.",
+  "cable_header_clearance": {
+    "plug_top_z": 16.5,
+    "wire_bend_z": 24.5,
+    "note": "A jumper-wire (Dupont) plug ends about 16.5 mm above the board. Keep everything in the case at least 24.5 mm above the board over J4, J5, J8 and J9 so the wires can bend."
+  }
 }
