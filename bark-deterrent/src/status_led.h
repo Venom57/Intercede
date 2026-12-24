@@ -5,12 +5,13 @@
 //   teal, slow breathe ...... listening, DRY RUN (never emits ultrasound)
 //   green, slow breathe ..... listening, ARMED
 //   purple, steady .......... capture/record mode (streaming clips to the PC)
+//   orange, slow blink ...... ARMED, but the 12 V supply is missing or low
 //   red, fast blink ......... hardware error (see serial log)
 //
 // Flashes on top (highest priority wins):
 //   red, solid .............. ultrasonic burst in progress
 //   magenta ................. dry run: it WOULD have fired
-//   orange .................. bark episode, but blocked by cooldown / hourly cap
+//   orange .................. bark episode, but blocked by cooldown, hourly cap or low supply
 //   yellow .................. bark-positive slice
 //   cyan blip ............... training clip saved
 //   dim white blip .......... loud sound (not necessarily a bark)
@@ -19,7 +20,7 @@
 
 #include <cstdint>
 
-enum class LedMode : uint8_t { kBooting, kDryRun, kArmed, kCapture, kError };
+enum class LedMode : uint8_t { kBooting, kDryRun, kArmed, kLowSupply, kCapture, kError };
 
 enum class LedFlash : uint8_t {
   kSound,

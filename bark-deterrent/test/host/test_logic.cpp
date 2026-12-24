@@ -8,6 +8,7 @@
 #include "onset_detector.h"
 #include "pcm.h"
 #include "settings.h"
+#include "supply_monitor.h"
 #include "sweep.h"
 #include "trigger_policy.h"
 
@@ -306,6 +307,34 @@ void testPcm() {
   CHECK(std::fabs(y) < 1.0f);
 }
 
+// ---------------------------------------------------------------- supply
+
+static void testSupplyMonitor() {
+  SupplyMonitor m;
+  CHECK(m.low());  // blocked until the first reading
+
+  CHECK(m.update(2000.0f));  // 12 V through the 1:6 divider
+  CHECK(!m.low());
+  CHECK(std::fabs(m.volts() - 12.0f) < 0.01f);
+
+  CHECK(!m.update(1100.0f));  // one dip (6.6 V) is smoothed away
+  CHECK(!m.low());
+
+  for (int i = 0; i < 40; ++i) m.update(1100.0f);
+  CHECK(m.low());
+
+  for (int i = 0; i < 40; ++i) m.update(1200.0f);  // 7.2 V: inside the hysteresis band
+  CHECK(m.low());
+  for (int i = 0; i < 40; ++i) m.update(1300.0f);  // 7.8 V
+  CHECK(!m.low());
+  for (int i = 0; i < 40; ++i) m.update(1200.0f);
+  CHECK(!m.low());
+
+  SupplyMonitor usb_only;  // no 12 V connected
+  CHECK(!usb_only.update(0.0f));
+  CHECK(usb_only.low());
+}
+
 int main() {
   testOnsetSilenceHasNoEvents();
   testOnsetBarkLikeBurst();
@@ -324,6 +353,7 @@ int main() {
   testSettingsSanitize();
   testApplySetting();
   testPcm();
+  testSupplyMonitor();
   std::printf("\n%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

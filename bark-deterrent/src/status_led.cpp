@@ -68,6 +68,7 @@ Rgb baseColor(LedMode mode, uint32_t now) {
     case LedMode::kBooting: return scale(kBlue, breathe(now, 1000));
     case LedMode::kDryRun: return scale(kTeal, breathe(now, 3000));
     case LedMode::kArmed: return scale(kGreen, breathe(now, 3000));
+    case LedMode::kLowSupply: return ((now / 500) % 2 == 0) ? kOrange : kOff;
     case LedMode::kCapture: return kPurple;
     case LedMode::kError: return ((now / 150) % 2 == 0) ? kRed : kOff;
   }

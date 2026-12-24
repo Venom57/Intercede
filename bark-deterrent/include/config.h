@@ -25,6 +25,16 @@ constexpr int kPinMicData = 6;  // INMP441 SD
 constexpr int kPinBridgeIn1 = 12;
 constexpr int kPinBridgeIn2 = 13;
 
+// Carrier board only (hardware/pcb): GPIO1 measures the 12 V supply through a
+// 1:6 divider, and bursts are blocked while it is missing or too low. Build
+// with `pio run -e carrier`. On a breadboard GPIO1 floats, so it stays off.
+#ifndef BARK_CARRIER_BOARD
+#define BARK_CARRIER_BOARD 0
+#endif
+constexpr bool kHasSupplySense = BARK_CARRIER_BOARD != 0;
+constexpr int kPinSupplySense = 1;
+constexpr uint32_t kSupplyIntervalMs = 200;
+
 // ---------------------------------------------------------------------------
 // Audio
 // ---------------------------------------------------------------------------

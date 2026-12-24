@@ -25,6 +25,7 @@
 #include "settings.h"
 #include "settings_store.h"
 #include "status_led.h"
+#include "supply_monitor.h"
 #include "trigger_policy.h"
 #include "ultrasonic.h"
 
@@ -50,6 +51,8 @@ struct Stats {
 Stats g_stats;
 
 std::atomic<bool> g_hw_error{false};
+std::atomic<bool> g_supply_low{false};  // only ever true with the carrier board
+std::atomic<float> g_supply_volts{0.0f};
 std::atomic<uint16_t> g_bursts_last_hour{0};
 std::atomic<float> g_last_score{0.0f};
 std::atomic<float> g_floor_db{-90.0f};
@@ -138,7 +141,22 @@ void refreshLedMode() {
   } else if (g_capture_onsets.load() || g_rec_clips_left.load() > 0) {
     ledSetMode(LedMode::kCapture);
   } else {
-    ledSetMode(getSettings().armed ? LedMode::kArmed : LedMode::kDryRun);
+    const bool armed = getSettings().armed;
+    ledSetMode(!armed ? LedMode::kDryRun : (g_supply_low.load() ? LedMode::kLowSupply : LedMode::kArmed));
+  }
+}
+
+// ===================================================================== supply
+
+void updateSupply(bool announce) {
+  static bark::SupplyMonitor monitor;
+  if (!kHasSupplySense) return;
+  const bool changed = monitor.update(static_cast<float>(analogReadMilliVolts(kPinSupplySense)));
+  g_supply_volts.store(monitor.volts());
+  g_supply_low.store(monitor.low());
+  if (changed && announce) {
+    logLine(monitor.low() ? "E 12 V supply is missing or low (%.1f V): bursts blocked" : "I 12 V supply OK (%.1f V)",
+            monitor.volts());
   }
 }
 
@@ -310,7 +328,11 @@ void inferenceTask(void*) {
         break;
       case bark::Decision::kTrigger:
         g_stats.barks.fetch_add(1);
-        if (s.armed) {
+        if (s.armed && g_supply_low.load()) {
+          g_stats.suppressed.fetch_add(1);
+          ledFlash(LedFlash::kSuppressed);
+          logEvent("low_supply", score, last_hour);
+        } else if (s.armed) {
           const BurstParams p{s.burst_ms, s.freq_lo_hz, s.freq_hi_hz, s.sweep_period_ms};
           if (ultrasonicBurst(p)) {
             g_stats.bursts.fetch_add(1);
@@ -364,18 +386,23 @@ void printStatus() {
           static_cast<unsigned long>(g_stats.clips_dropped.load()), g_capture_onsets.load() ? "on" : "off",
           static_cast<unsigned long>(g_rec_clips_left.load()));
   logLine("I noise floor %.1f dBFS, last score %.2f", g_floor_db.load(), g_last_score.load());
+  if (kHasSupplySense) {
+    logLine("I 12 V supply: %.1f V%s", g_supply_volts.load(), g_supply_low.load() ? " (LOW: bursts blocked)" : "");
+  }
   logLine("I free heap: internal %u, PSRAM %u",
           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
 }
 
 void printStatLine() {
-  logLine("STAT,%lu,floor=%.1f,slices=%lu,barks=%lu,bursts=%lu,would_fire=%lu,suppressed=%lu,overruns=%lu",
+  char supply[20] = "";
+  if (kHasSupplySense) snprintf(supply, sizeof(supply), ",supply=%.1f", g_supply_volts.load());
+  logLine("STAT,%lu,floor=%.1f,slices=%lu,barks=%lu,bursts=%lu,would_fire=%lu,suppressed=%lu,overruns=%lu%s",
           static_cast<unsigned long>(millis()), g_floor_db.load(),
           static_cast<unsigned long>(g_stats.slices.load()), static_cast<unsigned long>(g_stats.barks.load()),
           static_cast<unsigned long>(g_stats.bursts.load()), static_cast<unsigned long>(g_stats.would_fire.load()),
           static_cast<unsigned long>(g_stats.suppressed.load()),
-          static_cast<unsigned long>(g_stats.overruns.load()));
+          static_cast<unsigned long>(g_stats.overruns.load()), supply);
 }
 
 void printHelp() {
@@ -399,6 +426,10 @@ void printHelp() {
 }
 
 void testBurst(uint16_t ms) {
+  if (g_supply_low.load()) {
+    logLine("E 12 V supply is missing or low (%.1f V): burst blocked", g_supply_volts.load());
+    return;
+  }
   const bark::Settings s = getSettings();
   const BurstParams p{ms, s.freq_lo_hz, s.freq_hi_hz, s.sweep_period_ms};
   if (ultrasonicBurst(p)) {
@@ -542,6 +573,7 @@ void setup() {
     logLine("E ultrasonic driver failed to start (check pins in config.h)");
     g_hw_error.store(true);
   }
+  updateSupply(false);  // before anything can fire
   if (!detectorBegin()) {
     logLine("E detector failed to start");
     g_hw_error.store(true);
@@ -573,6 +605,7 @@ void loop() {
   static uint32_t last_stat = 0;
   static uint32_t last_level = 0;
   static uint32_t last_led = 0;
+  static uint32_t last_supply = 0;
   char line[128];
 
   if (consoleReadLine(line, sizeof(line))) handleCommand(line);
@@ -594,6 +627,10 @@ void loop() {
   if (now - last_stat >= kStatusIntervalMs) {
     last_stat = now;
     printStatLine();
+  }
+  if (now - last_supply >= kSupplyIntervalMs) {
+    last_supply = now;
+    updateSupply(true);
   }
   if (now - last_led >= 100) {
     last_led = now;

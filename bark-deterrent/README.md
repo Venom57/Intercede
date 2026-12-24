@@ -45,7 +45,14 @@ INMP441 ──I2S──▶ audio task ──250 ms slices──▶ detector ─�
 | 22 Ω resistor | In series with the piezo, to tame the current spikes at each edge |
 | 12 V supply | For the bridge; power the ESP32 from USB or a 5 V buck converter |
 
-### Wiring
+There are two ways to put it together:
+
+- **Breadboard**, with the breakouts above and the wiring below. Start here.
+- **Carrier board** ([`hardware/pcb`](hardware/pcb/README.md)): one 12 V supply
+  powers everything, and the mic, transducer and button plug in. Build with
+  `pio run -e carrier`.
+
+### Breadboard wiring
 
 | From | To |
 |---|---|
@@ -75,6 +82,9 @@ pio run -t upload
 pio device monitor        # 921600 baud; type `help`
 ```
 
+On the carrier board, use `pio run -e carrier -t upload`. It also measures the 12 V
+supply on GPIO1 and won't fire while that is missing or below 7 V.
+
 `platformio.ini` uses the [pioarduino](https://github.com/pioarduino/platform-espressif32)
 platform (Arduino-ESP32 core 3.x), because the code uses the ESP-IDF 5.x I2S
 and MCPWM drivers.
@@ -87,12 +97,13 @@ and MCPWM drivers.
 | Teal breathing | Listening, **dry run** (never emits) |
 | Green breathing | Listening, **armed** |
 | Purple | Capture/record mode (sending clips to the PC) |
+| Slow orange blink | Armed, but the 12 V supply is missing or low (carrier board) |
 | Fast red blink | Hardware error, see the serial log |
 | Dim white blip | Loud sound heard |
 | Yellow | Bark-positive slice |
 | Magenta | Dry run: it **would** have fired |
 | Red, solid | Ultrasonic burst in progress |
-| Orange | Bark episode, but blocked by cooldown or hourly cap |
+| Orange flash | Bark episode, but blocked by cooldown, hourly cap or low supply |
 | Cyan blip | Training clip sent |
 
 **BOOT button:** press to toggle armed / dry run; hold 2 s for a 500 ms test burst.
@@ -122,9 +133,11 @@ Settings are saved to flash and survive a reboot. Each event is one CSV-style
 line, so you can log the serial port to a file and graph it later:
 
 ```
-EVT,<uptime_ms>,<bark|would_fire|burst|cooldown|hourly_cap>,<score>,<bursts_last_hour>
-STAT,<uptime_ms>,floor=-61.8,slices=...,barks=...,bursts=...,would_fire=...
+EVT,<uptime_ms>,<bark|would_fire|burst|burst_busy|cooldown|hourly_cap|low_supply>,<score>,<bursts_last_hour>
+STAT,<uptime_ms>,floor=-61.8,slices=...,barks=...,bursts=...,would_fire=...,suppressed=...,overruns=...
 ```
+
+With the carrier build, `STAT` lines also end with `supply=<volts>`.
 
 ## Getting it working, step by step
 
@@ -183,7 +196,7 @@ Count the `would_fire` events against what actually happened. Raise
 ## Tests
 
 ```sh
-make -C test/host                          # C++ logic: policy, sound gate, sweep, settings
+make -C test/host                          # C++ logic: policy, sound gate, sweep, settings, supply
 python -m unittest discover -s tools       # serial clip parser
 ```
 
@@ -201,6 +214,8 @@ src/settings_store.*      NVS persistence
 lib/bark_logic/           board-independent logic (host-tested)
 tools/capture_clips.py    saves streamed clips as WAV
 test/host/                host unit tests (make)
+hardware/pcb/             carrier board: KiCad files, Gerbers, parts list
+hardware/case/            3D-printed case
 ```
 
 ## Things to keep in mind
