@@ -2,7 +2,7 @@
 
 An outdoor wall or post box for the [carrier board](../pcb/README.md), the Lonely Binary
 ESP32-S3 and one ultrasonic transducer. With the roof and mounting ears it is about
-118 mm wide and 168 mm tall, and it stands 113 mm off the wall.
+118 mm wide and 172 mm tall, and it stands 113 mm off the wall.
 
 > **Read [Using it safely](../../README.md#using-it-safely) first:** it covers the power
 > adapter, mounting height, and distances from people and animals.
@@ -27,8 +27,8 @@ A different transducer needs only a new `adapter.stl` and `grille.stl`. The mode
 ## What to print
 
 Each STL is already laid flat. None should need supports. Use PETG or ASA outdoors;
-PLA softens in the sun. The base is the big one: 118 × 168 mm on the bed, 113 mm tall and
-about 224 g.
+PLA softens in the sun. The base is the big one: 118 × 172 mm on the bed, 113 mm tall and
+about 229 g.
 
 | File | Part | Material | Walls / infill |
 |---|---|---|---|
@@ -70,15 +70,15 @@ about 224 g.
   from where people sit or play and from where the dog rests. Check the wall for hidden
   cables and pipes before you drill.
 - **Mounting:** drive the top screw into the wall first (head 7–9 mm across), hang the box on
-  its keyhole, then add the bottom screw. The two screws sit about 153 mm apart.
+  its keyhole, then add the bottom screw. The two screws sit about 154 mm apart.
 - **Top lid screws:** they are under the roof. Use a 2 mm hex driver with a shaft of 60 mm
   or longer.
-- **Rain:** the roof is meant to keep off rain slanting up to about 65° from straight down at
-  the mic and button, 47° at the status light, and 31° at the top of the transducer's face.
+- **Rain:** the roof is meant to keep off rain slanting up to about 64° from straight down at
+  the mic and button, 46° at the status light, and 30° at the top of the transducer's face.
   Those angles are calculated, not tested, and the case has no tested waterproof rating.
   Mount it roof up, and leave the drain hole clear.
 
 ## Roof size
 
 The roof reaches 48 mm past the lid and 12 mm past each side. In the model, `roof_reach` can
-be 20–65 mm, `roof_side` 9–20 mm and `roof_slope` 5–10°. Only `base.stl` changes.
+be 30–65 mm, `roof_side` 9–20 mm and `roof_slope` 5–10°. Only `base.stl` changes.
