@@ -39,9 +39,9 @@ INMP441 ──I2S──▶ audio task ──250 ms slices──▶ detector ─�
 | Part | Notes |
 |---|---|
 | Lonely Binary ESP32-S3 N16R8 (DevKitC-1 Gold Edition) | 16 MB flash, 8 MB PSRAM, WS2812 on GPIO48, two USB-C ports: use the left one, **UART** |
-| INMP441 I2S microphone breakout | ICS-43434 also works (same wiring) |
+| INMP441 I2S microphone breakout | The round 14 mm board with 2 × 3 pins fits the case. ICS-43434 also works (same wiring) |
 | DRV8871 H-bridge breakout | 6.5–45 V, handles 25 kHz PWM |
-| Ultrasonic piezo, ~25 kHz | A 25 kHz piezo transducer or a piezo horn tweeter. **Not** a regular speaker (they stop at ~20 kHz), and not the 40 kHz distance-sensor type (too quiet) |
+| 25 kHz ultrasonic transmitter | The case is sized for the Pro-Wave **250ET250**: 25.0 mm across, 11.9 mm deep, sealed for outdoor use ([choices](#choosing-the-transducer)). **Not** a regular speaker (they stop at ~20 kHz), and not a 40 kHz distance sensor |
 | 22 Ω resistor | In series with the piezo, to tame the current spikes at each edge |
 | 12 V supply | For the bridge; power the ESP32 from USB or a 5 V buck converter |
 
@@ -71,6 +71,27 @@ There are two ways to put it together:
 Keep the mic away from the piezo and the bridge wiring. Point the
 transducer at where the dog actually barks: ultrasound fades fast and is
 blocked by fences and walls.
+
+### Choosing the transducer
+
+Sizes and ratings are from the maker's [catalogue](https://www.prowave.com.tw/pdf/txall.pdf).
+The sound level is the guaranteed minimum at 30 cm with 10 Vrms.
+
+| Pro-Wave part | Diameter × depth | Level | Beam | Max drive | Outdoors |
+|---|---|---|---|---|---|
+| **250ET250** (sealed) | 25.0 × 11.9 mm | 113 dB | 40° | 15 Vrms | Yes: [IP67](https://www.prowave.com.tw/english/products/ut/enclosed/250e250.htm), but not for use under water |
+| 250ST160 (open mesh) | 16.2 × 12.2 mm | 112 dB | 85° | 20 Vrms | Needs shelter |
+| 250ST240 (open mesh) | 24.0 × 14.0 mm | 115 dB | 55° | 20 Vrms | Needs shelter |
+
+- **Order the transmitter.** `ET` and `ST` parts transmit; `ER` and `SR` are receivers.
+- **Availability:** Mouser marks the 250ET250 obsolete and lists the 250ET25F as
+  similar. A [distributor](https://www.tecnosens.it/en/ultrasonic) gives that one as 25 mm
+  across. Its depth isn't confirmed here: check the drawing before buying.
+  Up to about 12.5 mm deep fits the case as printed.
+- **Keep the supply at 12 V.** That drives it at about 11.6 Vrms. An 18 V supply would
+  exceed the 250ET250's limit.
+- **Narrow the sweep.** These parts are only loud within about 1 kHz of their centre,
+  which can be anywhere from 24 to 26 kHz. Send `set freq 24000 26000` once.
 
 ## Build and flash
 
@@ -215,7 +236,7 @@ lib/bark_logic/           board-independent logic (host-tested)
 tools/capture_clips.py    saves streamed clips as WAV
 test/host/                host unit tests (make)
 hardware/pcb/             carrier board: KiCad files, Gerbers, parts list
-hardware/case/            3D-printed case
+hardware/case/            3D-printed case: STL files, STEP model, print guide
 ```
 
 ## Things to keep in mind

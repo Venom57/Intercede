@@ -21,7 +21,8 @@ ESP32-S3 dev board, microphone, transducer and button plug into it.
    For any other board, compare every pin. If one differs, leave J6/J7 empty and wire the
    board to **J9**, which carries every signal it needs.
 2. **Check the transducer.** The bridge puts the supply voltage across it in both
-   directions: about 24 V peak to peak from a 12 V supply. Its rating must allow that.
+   directions: about 24 V peak to peak, or 11.6 Vrms, from a 12 V supply. Its rating must
+   allow that. The Pro-Wave 250ET250 the case is sized for takes 15 Vrms.
 3. **Check part stock and footprints** against the parts list, above all U1, U2, L1 and J1.
 
 ## What's on it
@@ -36,7 +37,7 @@ ESP32-S3 dev board, microphone, transducer and button plug into it.
 | Status LED | D5 | Repeats the dev board's GPIO48 LED under the case's light pipe |
 
 Use a regulated **12 V DC, 1 A or larger** supply. The parts allow roughly 9–18 V,
-but the transducer may not. D3 keeps USB power out of the 5 V converter, so you can
+but the 250ET250 transducer does not: keep it at 12 V. D3 keeps USB power out of the 5 V converter, so you can
 have USB plugged in for the serial console while 12 V is on.
 
 ## Connectors

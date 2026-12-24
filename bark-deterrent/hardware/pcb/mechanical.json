@@ -203,5 +203,39 @@
     "plug_top_z": 16.5,
     "wire_bend_z": 24.5,
     "note": "A jumper-wire (Dupont) plug ends about 16.5 mm above the board. Keep everything in the case at least 24.5 mm above the board over J4, J5, J8 and J9 so the wires can bend."
+  },
+  "microphone": {
+    "part": "INMP441 I2S breakout, round",
+    "pcb_diameter": 14.0,
+    "pcb_thickness": "1.0-1.2",
+    "overall_height": 3.0,
+    "sound_hole": "through the PCB at its centre; the bare side faces the port",
+    "pins": {
+      "pitch": 2.54,
+      "row_spacing": 7.62,
+      "layout": "2 rows of 3",
+      "rows": [
+        "L/R WS SCK",
+        "GND VDD SD"
+      ]
+    },
+    "source": "Agrees across published footprints, e.g. https://github.com/OLIMEX/KiCAD (INMP441_Module) and https://github.com/rojosinalma/soundspy (pcb/inmp441). A few sellers ship a rectangular board instead; measure yours."
+  },
+  "transducer": {
+    "part": "Pro-Wave 250ET250, sealed 25 kHz transmitter",
+    "diameter": 25.0,
+    "body_depth": 11.9,
+    "body_depth_tolerance": 0.2,
+    "front": "closed aluminium face",
+    "pins": {
+      "count": 2,
+      "diameter": 1.2,
+      "spacing": 10.0,
+      "longest_end_from_front_face": 23.0,
+      "note": "one pin is connected to the metal can"
+    },
+    "beam_angle_deg": 40,
+    "max_drive_vrms": 15,
+    "source": "https://www.prowave.com.tw/pdf/txall.pdf page 18"
   }
 }
