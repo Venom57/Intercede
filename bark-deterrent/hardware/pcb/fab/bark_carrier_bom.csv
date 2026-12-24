@@ -14,8 +14,8 @@ WS2812B,D5,LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm,1,,"mirrors the dev board's GPIO48
 Transducer,J3,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",1,"Phoenix 1715721 (MKDS 1,5/2-5,08)",ultrasonic piezo
 INMP441,J4,PinHeader_1x06_P2.54mm_Vertical,1,,"1 VDD, 2 GND, 3 L/R (GND = left), 4 WS, 5 SCK, 6 SD"
 Button,J5,PinHeader_1x02_P2.54mm_Vertical,1,,"external push button, same as BOOT"
-DevKit J1,J6,PinSocket_1x22_P2.54mm_Vertical,1,,ESP32-S3 left header (3V3 ... 5V GND)
-DevKit J3,J7,PinSocket_1x22_P2.54mm_Vertical,1,,ESP32-S3 right header (GND TX RX ...)
+DevKit J1,J6,PinSocket_1x22_P2.54mm_Vertical,1,,ESP32-S3 left header (3V3 ... 5V GND); 8.5 mm tall socket
+DevKit J3,J7,PinSocket_1x22_P2.54mm_Vertical,1,,ESP32-S3 right header (GND TX RX ...); 8.5 mm tall socket
 AUX,J8,PinHeader_1x05_P2.54mm_Vertical,1,,spare GPIO for add-ons
 Wire mode,J9,PinHeader_2x06_P2.54mm_Vertical,1,,every dev-board signal; wire a board with a different pinout here instead of using J6/J7
 4.7u,L1,L_Bourns_SRN6045TA,1,Bourns SRN6045TA-4R7M,Isat >= 3 A

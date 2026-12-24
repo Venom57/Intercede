@@ -295,8 +295,10 @@ SILK = [
     ("TRANSDUCER", 25.5, 84.5, 0.9, 0),
     ("USB END", 58.0, 2.5, 1.0, 0),
     ("ANTENNA END: KEEP METAL AWAY", 58.0, 75.0, 0.9, 0),
-    ("ESP32-S3 DEVKIT", 58.0, 33.0, 1.2, 90),
-    ("CHECK PINOUT BEFORE FITTING J6/J7", 61.0, 33.0, 0.9, 90),
+    ("UART", 52.3, 5.2, 0.9, 0),
+    ("USB", 63.8, 5.2, 0.9, 0),
+    ("LONELY BINARY ESP32-S3", 58.0, 33.0, 1.2, 90),
+    ("OTHER BOARDS: CHECK PINOUT FIRST", 61.0, 33.0, 0.9, 90),
 ]
 # Reference designators moved off pads and neighbours: (dx, dy) from the part's centre.
 REF_AT = {
@@ -443,9 +445,11 @@ def _silk(board) -> None:
         t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
         t.SetTextThickness(mm(0.12))
         board.Add(t)
-    # Dev board outline and antenna overhang, from Espressif's ESP32-S3-DevKitC footprint.
+    # Dev board outline, antenna and USB sockets, from Lonely Binary's drawing (see design.py).
     left, pin1 = D.ROW_J1_X, D.PIN1_Y
-    boxes = [(left - 1.25, pin1 - 62.55, left + 24.11, pin1 + 0.85), (left + 2.46, pin1 + 0.85, left + 20.44, pin1 + 7.01)]
+    bx, by = left - 1.27, pin1 + 1.27 - 62.74  # the dev board's bottom-left corner
+    boxes = [(bx, by, bx + 25.40, by + 62.74), (bx + 3.70, by + 62.74, bx + 21.70, by + 68.78),
+             (bx + 2.41, by - 1.27, bx + 11.56, by + 6.2), (bx + 14.07, by - 1.18, bx + 23.01, by + 6.12)]
     edges = [e for x0, y0, x1, y1 in boxes
              for e in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0)))]
     for a, b in edges:

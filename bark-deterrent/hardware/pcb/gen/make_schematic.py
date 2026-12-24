@@ -27,12 +27,12 @@ BLOCKS = [  # title, x0, y0, x1, y1
     ("Status LED", 134, 96, 210, 172),
     ("Microphone, button", 216, 96, 288, 186),
     ("Supply sense, 1:6", 134, 178, 210, 222),
-    ("ESP32-S3 dev board (DevKitC-1 pinout)", 296, 26, 408, 160),
+    ("Lonely Binary ESP32-S3 dev board", 296, 26, 408, 160),
     ("Expansion and wire mode", 296, 166, 408, 212),
     ("Mounting holes", 296, 216, 408, 240),
 ]
 NOTES = [
-    ("Fit J6/J7 only if the dev board's pin order matches. Otherwise wire it to J9.", 298, 156),
+    ("Pin order from Lonely Binary's drawing. Wire a board with another pinout to J9.", 298, 156),
     ("F1 limits fault current, D1 blocks a reversed supply, D2 clamps surges near 29 V.", 14, 83),
     ("R1 enables U1 automatically. Fit R2 only to set a higher start voltage.", 136, 83),
     ("R11/R13 keep both inputs low during reset. R6 limits the current into the piezo.", 14, 183),

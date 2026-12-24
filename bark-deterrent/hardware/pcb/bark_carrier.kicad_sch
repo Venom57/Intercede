@@ -8044,7 +8044,7 @@
         hide
       )
     )
-    (property "Note" "ESP32-S3 left header (3V3 ... 5V GND)"
+    (property "Note" "ESP32-S3 left header (3V3 ... 5V GND); 8.5 mm tall socket"
       (at 330.2 88.9 0)
       (effects
         (font
@@ -8330,7 +8330,7 @@
         hide
       )
     )
-    (property "Note" "ESP32-S3 right header (GND TX RX ...)"
+    (property "Note" "ESP32-S3 right header (GND TX RX ...); 8.5 mm tall socket"
       (at 375.92 88.9 0)
       (effects
         (font
@@ -9541,9 +9541,9 @@
     (fill
       (type none)
     )
-    (uuid 36858892-17c0-5cee-a158-0894ffe29a9f)
+    (uuid 1a9e3683-201e-5a7e-a569-7d2b119a6557)
   )
-  (text "ESP32-S3 dev board (DevKitC-1 pinout)"
+  (text "Lonely Binary ESP32-S3 dev board"
     (at 297.5 25 0)
     (effects
       (font
@@ -9551,7 +9551,7 @@
       )
       (justify left bottom)
     )
-    (uuid de4e5aac-7886-5fc9-92da-b462aa7f6c45)
+    (uuid c8139d63-3d77-564c-9484-216323eca6ed)
   )
   (rectangle
     (start 296 166)
@@ -9597,7 +9597,7 @@
     )
     (uuid a806cbbb-fb77-516e-9388-45b2529cb976)
   )
-  (text "Fit J6/J7 only if the dev board's pin order matches. Otherwise wire it to J9."
+  (text "Pin order from Lonely Binary's drawing. Wire a board with another pinout to J9."
     (at 298 156 0)
     (effects
       (font
@@ -9605,7 +9605,7 @@
       )
       (justify left bottom)
     )
-    (uuid bf69fe12-3ce2-559b-b933-2c5b2d5be966)
+    (uuid 9856d896-0347-550d-996c-3249f22ce1f4)
   )
   (text "F1 limits fault current, D1 blocks a reversed supply, D2 clamps surges near 29 V."
     (at 14 83 0)

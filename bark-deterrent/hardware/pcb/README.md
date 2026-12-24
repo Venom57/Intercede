@@ -12,12 +12,14 @@ ESP32-S3 dev board, microphone, transducer and button plug into it.
 
 ## Before you order
 
-1. **Check the dev board's pinout.** J6/J7 follow Espressif's ESP32-S3-DevKitC-1:
-   two rows of 22 pins, 22.86 mm (0.9") apart. The Lonely Binary board is
-   assumed to match, but that isn't confirmed. Compare its printed pin labels with
-   the ones on the board image, and measure the row spacing.
-   If it doesn't match, leave J6/J7 empty and wire the dev board to **J9**, which
-   carries every signal it needs.
+1. **Check you have the same dev board.** J6/J7 fit the Lonely Binary **ESP32-S3
+   DevKitC-1 Gold Edition**: two USB-C ports on the bottom edge (UART left, USB right)
+   and 22 pins per side, 22.86 mm apart. Pin order and size come from Lonely Binary's
+   [drawing and 3D model](https://github.com/Lonely-Binary/cad/releases/tag/esp32-s3-gold-male-pin-v1.6),
+   and the printed labels match on all 44 pins. It needs its **male pins** soldered on;
+   the version sold without them needs that done first.
+   For any other board, compare every pin. If one differs, leave J6/J7 empty and wire the
+   board to **J9**, which carries every signal it needs.
 2. **Check the transducer.** The bridge puts the supply voltage across it in both
    directions: about 24 V peak to peak from a 12 V supply. Its rating must allow that.
 3. **Check part stock and footprints** against the parts list, above all U1, U2, L1 and J1.

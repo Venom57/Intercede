@@ -18,10 +18,12 @@ BOARD_H = 90.0
 CORNER_R = 3.0
 HOLES = [(4.0, 4.0), (76.0, 4.0), (4.0, 86.0), (76.0, 86.0)]
 
-# Dev board socket rows (ESP32-S3-DevKitC-1 layout, pin 1 at the antenna end).
+# Dev board socket rows, pin 1 at the antenna end. Pin order, spacing and outline are from Lonely
+# Binary's mechanical drawing "ESP32-S3 DevKitC-1 Gold Edition" v1.6 (2026-09-18):
+# https://github.com/Lonely-Binary/cad/releases/tag/esp32-s3-gold-v1.6
 ROW_J1_X = 46.57
 ROW_J3_X = 69.43
-PIN1_Y = 63.84  # puts the dev board's USB end 1.3 mm inside the carrier's bottom edge
+PIN1_Y = 63.84  # the USB sockets end 1.1 mm inside the carrier's bottom edge
 
 # Area under the dev board's antenna: no copper on either layer.
 ANTENNA_KEEPOUT = (43.0, 65.2, 74.0, 90.0)  # x0, y0, x1, y1
@@ -163,9 +165,9 @@ PARTS: list[Part] = [
 
     # ------------------------------------------------------- dev board, I/O
     Part("J6", "Connector_Generic:Conn_01x22", "DevKit J1", "Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical",
-         _row(J1_PINS), (330.2, 88.9, 0), (ROW_J1_X, PIN1_Y, 0), note="ESP32-S3 left header (3V3 ... 5V GND)"),
+         _row(J1_PINS), (330.2, 88.9, 0), (ROW_J1_X, PIN1_Y, 0), note="ESP32-S3 left header (3V3 ... 5V GND); 8.5 mm tall socket"),
     Part("J7", "Connector_Generic:Conn_01x22", "DevKit J3", "Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical",
-         _row(J3_PINS), (375.92, 88.9, 0), (ROW_J3_X, PIN1_Y, 0), note="ESP32-S3 right header (GND TX RX ...)"),
+         _row(J3_PINS), (375.92, 88.9, 0), (ROW_J3_X, PIN1_Y, 0), note="ESP32-S3 right header (GND TX RX ...); 8.5 mm tall socket"),
     Part("J8", "Connector_Generic:Conn_01x05", "AUX", "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
          {"1": "+3V3", "2": "GPIO7", "3": "GPIO15", "4": "GPIO16", "5": "GND"}, (330.2, 187.96, 0), (75.5, 22.0, 0),
          note="spare GPIO for add-ons"),

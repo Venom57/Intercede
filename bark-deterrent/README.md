@@ -38,7 +38,7 @@ INMP441 ──I2S──▶ audio task ──250 ms slices──▶ detector ─�
 
 | Part | Notes |
 |---|---|
-| Lonely Binary ESP32-S3 N16R8 | 16 MB flash, 8 MB PSRAM, WS2812 on GPIO48 |
+| Lonely Binary ESP32-S3 N16R8 (DevKitC-1 Gold Edition) | 16 MB flash, 8 MB PSRAM, WS2812 on GPIO48, two USB-C ports: use the left one, **UART** |
 | INMP441 I2S microphone breakout | ICS-43434 also works (same wiring) |
 | DRV8871 H-bridge breakout | 6.5–45 V, handles 25 kHz PWM |
 | Ultrasonic piezo, ~25 kHz | A 25 kHz piezo transducer or a piezo horn tweeter. **Not** a regular speaker (they stop at ~20 kHz), and not the 40 kHz distance-sensor type (too quiet) |

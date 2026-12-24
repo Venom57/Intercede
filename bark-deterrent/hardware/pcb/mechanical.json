@@ -30,7 +30,8 @@
     ]
   },
   "dev_board": {
-    "part": "Lonely Binary ESP32-S3 N16R8 (ESP32-S3-DevKitC-1 style, 2x22 pins) on two 1x22 female headers",
+    "part": "Lonely Binary ESP32-S3 N16R8 (ESP32-S3 DevKitC-1 Gold Edition v1.6, 2x22 male pins) on two 1x22 female headers, 8.5 mm tall",
+    "source": "Lonely Binary's mechanical drawing and 3D model: https://github.com/Lonely-Binary/cad/releases/tag/esp32-s3-gold-male-pin-v1.6",
     "socket_rows_x": [
       46.57,
       69.43
@@ -39,29 +40,56 @@
     "pin22_usb_end_y": 10.5,
     "pin1_antenna_end_y": 63.84,
     "socket_height": 8.5,
-    "usb_c": {
-      "end": "bottom (y=0 side)",
-      "z_center_approx": 11.7,
-      "x_centers_approx": [
-        51.0,
-        65.0
-      ],
-      "note": "USB positions are NOT verified for the Lonely Binary board; leave generous clearance (about +/-3 mm) and room for a plug overmold of about 12 x 7 mm."
-    },
-    "antenna": "top end (y 64.7-70.9). Carrier copper is kept clear there; keep metal in the case away from it.",
-    "envelope": {
+    "pcb": {
       "x": [
         45.3,
         70.7
       ],
       "y": [
-        1.3,
-        64.7
+        2.37,
+        65.11
       ],
-      "antenna_overhang_y": 70.9,
-      "z_underside": 8.5,
-      "z_top": 14.0,
-      "source": "Espressif's ESP32-S3-DevKitC footprint. The Lonely Binary board is assumed to match; measure it first. USB shells may stick out about 1 mm further."
+      "thickness": 1.6,
+      "corner_radius": 1.0,
+      "z_underside": 10.39,
+      "_z": "8.5 mm socket plus the 1.89 mm plastic strip on the dev board's pins"
+    },
+    "antenna": {
+      "x": [
+        49.0,
+        67.0
+      ],
+      "y": [
+        65.11,
+        71.15
+      ],
+      "note": "Carrier copper is kept clear here; keep metal in the case away from it."
+    },
+    "z_top": 15.27,
+    "usb_c": {
+      "end": "bottom (y=0 side)",
+      "uart": {
+        "x": [
+          47.71,
+          56.86
+        ],
+        "x_center": 52.29,
+        "side": "left"
+      },
+      "native_usb": {
+        "x": [
+          59.37,
+          68.31
+        ],
+        "x_center": 63.84,
+        "side": "right"
+      },
+      "z": [
+        11.99,
+        15.27
+      ],
+      "z_center": 13.63,
+      "y_nose": 1.1
     }
   },
   "edge_connectors": [
@@ -170,7 +198,7 @@
   ],
   "max_component_height_elsewhere": 12.0,
   "notes": "Electrolytic capacitor up to 8 mm dia x 10.5 mm tall.",
-  "_verified": "J1, J2 and J3 sizes and facing were measured from KiCad's 3D models (kicad-packages3D 7.0.11). Header spacing, pin order and dev board outline match Espressif's DevKitC-1 documents. USB positions and heights are assumptions.",
+  "_verified": "J1, J2 and J3 sizes and facing were measured from KiCad's 3D models (kicad-packages3D 7.0.11). Dev board figures are Lonely Binary's own; two other projects that measured the real board agree within 0.3 mm. The 8.5 mm socket height is the usual size; check the parts you buy.",
   "cable_header_clearance": {
     "plug_top_z": 16.5,
     "wire_bend_z": 24.5,
