@@ -357,6 +357,11 @@ void inferenceTask(void*) {
     if (ultrasonicActive() || now32 - ultrasonicLastEndMs() < kSelfNoiseGuardMs) score = 0.0f;
 
     const bark::Decision d = policy.update(now, score);
+    bark::BarkSpell spell;
+    if (policy.takeEndedSpell(&spell) && spell.durationMs() >= kSpellLogMinMs) {
+      logLine("SPELL,%llu,%lu,%lu", static_cast<unsigned long long>(spell.start_ms),
+              static_cast<unsigned long>(spell.durationMs() / 1000), static_cast<unsigned long>(spell.positives));
+    }
     const uint16_t last_hour = policy.triggersInLastHour(now);
     g_bursts_last_hour.store(last_hour);
 
@@ -414,8 +419,8 @@ void inferenceTask(void*) {
 
 void printSettings(const bark::Settings& s) {
   logLine("I mode: %s", s.armed ? "ARMED (ultrasonic bursts enabled)" : "DRY RUN (logs would_fire, never emits)");
-  logLine("I threshold=%.2f k=%u n=%u cooldown=%lums maxhour=%u burst=%ums freq=%lu-%luHz sweep=%ums",
-          s.threshold, s.k, s.n, static_cast<unsigned long>(s.cooldown_ms), s.max_per_hour, s.burst_ms,
+  logLine("I threshold=%.2f k=%u n=%u spell=%us cooldown=%lums maxhour=%u burst=%ums freq=%lu-%luHz sweep=%ums",
+          s.threshold, s.k, s.n, s.spell_s, static_cast<unsigned long>(s.cooldown_ms), s.max_per_hour, s.burst_ms,
           static_cast<unsigned long>(s.freq_lo_hz), static_cast<unsigned long>(s.freq_hi_hz),
           s.sweep_period_ms);
 }
@@ -462,6 +467,7 @@ void printHelp() {
   logLine("I   arm force              arm without a bark model, until the next restart");
   logLine("I   set threshold 0.8      bark score needed per slice (0.05-0.99)");
   logLine("I   set k 2 / set n 4      k positive slices within the last n (250 ms each)");
+  logLine("I   set spell 30           seconds of barking before it responds (0 = at once)");
   logLine("I   set cooldown 5000      ms between bursts");
   logLine("I   set maxhour 12         bursts allowed per rolling hour");
   logLine("I   set burst 800          burst length, ms (100-2000)");

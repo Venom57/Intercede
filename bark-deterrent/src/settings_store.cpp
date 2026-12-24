@@ -8,7 +8,7 @@ constexpr const char* kNamespace = "barkdet";
 constexpr const char* kKeyBlob = "settings";
 constexpr const char* kKeyVersion = "version";
 // Bump when the Settings struct changes so old saved data is ignored.
-constexpr uint16_t kVersion = 1;
+constexpr uint16_t kVersion = 2;
 
 }  // namespace
 

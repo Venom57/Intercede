@@ -40,6 +40,7 @@ Settings sanitize(Settings s) {
   s.threshold = clampValue(s.threshold, limits::kThresholdMin, limits::kThresholdMax);
   s.n = clampValue<uint8_t>(s.n, 1, TriggerPolicy::kMaxWindow);
   s.k = clampValue<uint8_t>(s.k, 1, s.n);
+  s.spell_s = clampValue<uint16_t>(s.spell_s, 0, limits::kSpellMaxS);
   s.max_per_hour = clampValue<uint16_t>(s.max_per_hour, 1, TriggerPolicy::kMaxPerHourLimit);
   s.burst_ms = clampValue(s.burst_ms, limits::kBurstMinMs, limits::kBurstMaxMs);
   s.cooldown_ms = clampValue(s.cooldown_ms, limits::kCooldownMinMs, limits::kCooldownMaxMs);
@@ -64,6 +65,7 @@ PolicyConfig toPolicyConfig(const Settings& s) {
   c.n = s.n;
   c.cooldown_ms = s.cooldown_ms;
   c.max_per_hour = s.max_per_hour;
+  c.min_spell_ms = s.spell_s * 1000u;
   return c;
 }
 
@@ -81,6 +83,9 @@ SetResult applySetting(Settings& s, const char* key, const char* value, const ch
   } else if (std::strcmp(key, "n") == 0) {
     if (!parseLong(value, &iv) || iv < 1 || iv > 255) return SetResult::kBadValue;
     s.n = static_cast<uint8_t>(iv);
+  } else if (std::strcmp(key, "spell") == 0) {
+    if (!parseLong(value, &iv) || iv < 0 || iv > 65535) return SetResult::kBadValue;
+    s.spell_s = static_cast<uint16_t>(iv);
   } else if (std::strcmp(key, "cooldown") == 0) {
     if (!parseLong(value, &iv) || iv < 0) return SetResult::kBadValue;
     s.cooldown_ms = static_cast<uint32_t>(iv);

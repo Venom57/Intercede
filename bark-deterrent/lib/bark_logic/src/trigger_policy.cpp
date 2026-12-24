@@ -50,6 +50,25 @@ uint16_t TriggerPolicy::triggersInLastHour(uint64_t now_ms) const {
   return count;
 }
 
+void TriggerPolicy::trackSpell(uint64_t now_ms, bool positive) {
+  if (spell_.positives > 0 && now_ms - spell_.last_ms > kSpellGapMs) {
+    ended_ = spell_;
+    has_ended_ = true;
+    spell_ = BarkSpell();
+  }
+  if (!positive) return;
+  if (spell_.positives == 0) spell_.start_ms = now_ms;
+  spell_.last_ms = now_ms;
+  ++spell_.positives;
+}
+
+bool TriggerPolicy::takeEndedSpell(BarkSpell* out) {
+  if (!has_ended_) return false;
+  *out = ended_;
+  has_ended_ = false;
+  return true;
+}
+
 Decision TriggerPolicy::update(uint64_t now_ms, float score) {
   prune(now_ms);
 
@@ -57,8 +76,11 @@ Decision TriggerPolicy::update(uint64_t now_ms, float score) {
   window_[win_pos_] = positive;
   win_pos_ = static_cast<uint8_t>((win_pos_ + 1) % cfg_.n);
 
+  trackSpell(now_ms, positive);
+
   if (!positive) return Decision::kIdle;
   if (positivesInWindow() < cfg_.k) return Decision::kBark;
+  if (spell_.durationMs() < cfg_.min_spell_ms) return Decision::kBark;
 
   if (has_last_trigger_ && now_ms - last_trigger_ms_ < cfg_.cooldown_ms) {
     return Decision::kSuppressedCooldown;

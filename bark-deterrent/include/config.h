@@ -58,6 +58,9 @@ constexpr uint32_t kClipPrerollSamples = kSampleRateHz / 4;  // keep 250 ms befo
 // piezo can make audible clicks.
 constexpr uint32_t kSelfNoiseGuardMs = 300;
 
+// Spells of barking shorter than this aren't logged as SPELL lines.
+constexpr uint32_t kSpellLogMinMs = 5000;
+
 // Name of the "bark" class in your Edge Impulse project.
 #define BARK_LABEL "bark"
 

@@ -228,6 +228,32 @@ void testPolicyWindowClearedAfterTrigger() {
   CHECK(p.update(t += 250, 1.0f) == Decision::kBark);
 }
 
+void testPolicySpell() {
+  std::puts("policy: waits for a long spell, and reports each spell when it ends");
+  PolicyConfig cfg{0.5f, 2, 4, 5000, 12};
+  cfg.min_spell_ms = 30000;
+  TriggerPolicy p(cfg);
+  BarkSpell s;
+  uint64_t t = 0;
+  uint64_t first = 0;
+  // A bark every 500 ms for 20 s, then quiet: never fires.
+  for (int i = 0; i < 80; ++i) CHECK(p.update(t += 250, i % 2 ? 0.0f : 1.0f) != Decision::kTrigger);
+  CHECK(!p.takeEndedSpell(&s));
+  for (int i = 0; i < 48; ++i) p.update(t += 250, 0.0f);  // 12 s of quiet ends it
+  CHECK(p.takeEndedSpell(&s));
+  CHECK_EQ(s.start_ms, 250u);
+  CHECK_EQ(s.durationMs(), 19500u);
+  CHECK_EQ(s.positives, 40u);
+  CHECK(!p.takeEndedSpell(&s));  // only once
+  // A new spell starts from zero, and an 8 s pause doesn't break it.
+  const uint64_t start = t + 250;
+  for (int i = 0; i < 200 && first == 0; ++i) {
+    const bool pause = i >= 40 && i < 72;
+    if (p.update(t += 250, pause || i % 2 ? 0.0f : 1.0f) == Decision::kTrigger) first = t;
+  }
+  CHECK_EQ(first - start, 30000u);
+}
+
 void testSweep() {
   std::puts("sweep: triangle between lo and hi, clamped to safe range");
   CHECK_EQ(sweepFrequencyHz(0, 23000, 27000, 100), 23000u);
@@ -291,6 +317,12 @@ void testApplySetting() {
   CHECK(applySetting(s, "k", "3", nullptr) == SetResult::kOk);
   CHECK(applySetting(s, "n", "2", nullptr) == SetResult::kOk);
   CHECK(s.k <= s.n);
+  CHECK(applySetting(s, "spell", "45", nullptr) == SetResult::kOk);
+  CHECK_EQ(s.spell_s, 45);
+  CHECK_EQ(toPolicyConfig(s).min_spell_ms, 45000u);
+  CHECK(applySetting(s, "spell", "9999", nullptr) == SetResult::kOk);
+  CHECK_EQ(s.spell_s, limits::kSpellMaxS);
+  CHECK(applySetting(s, "spell", "-1", nullptr) == SetResult::kBadValue);
   CHECK(applySetting(s, "volume", "11", nullptr) == SetResult::kUnknownKey);
   CHECK(applySetting(s, "burst", "1500", nullptr) == SetResult::kOk);
   CHECK(applySetting(s, "cooldown", "1000", nullptr) == SetResult::kOk);
@@ -404,6 +436,7 @@ int main() {
   testPolicyHourlyCap();
   testPolicyReconfigureKeepsHistory();
   testPolicyWindowClearedAfterTrigger();
+  testPolicySpell();
   testSweep();
   testSettingsSanitize();
   testApplySetting();

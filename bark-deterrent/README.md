@@ -144,6 +144,7 @@ arm | disarm           enable bursts | dry run (log only)
 arm force              arm without a bark model, until the next restart
 set threshold 0.8      bark score needed per slice (0.05-0.99)
 set k 2 / set n 4      k positive slices within the last n (250 ms each)
+set spell 30           seconds of barking before it responds (0-600, 0 = at once)
 set cooldown 5000      ms between bursts
 set maxhour 12         bursts allowed per rolling hour
 set burst 800          burst length, ms (100-2000)
@@ -164,9 +165,11 @@ line, so you can log the serial port to a file and graph it later:
 
 ```
 EVT,<uptime_ms>,<bark|would_fire|burst|burst_busy|cooldown|hourly_cap|low_supply|high_supply>,<score>,<bursts_last_hour>
+SPELL,<start_ms>,<length_s>,<bark_slices>
 STAT,<uptime_ms>,floor=-61.8,slices=...,barks=...,bursts=...,would_fire=...,suppressed=...,overruns=...
 ```
 
+A `SPELL` line sums up each run of barking of 5 s or more, once it has been quiet for 10 s.
 With the carrier build, `STAT` lines also end with `supply=<volts>`.
 
 ## Getting it working, step by step
@@ -181,9 +184,10 @@ With the carrier build, `STAT` lines also end with `supply=<volts>`.
 3. Clear the area of people and pets, point the piezo away from you, run `test 1000`
    and step at least 2.5 m back during the countdown. You may not hear it even though
    it's loud. Check it with a cheap **bat detector**, or an oscilloscope across the piezo.
-4. Play a dog-barking video near the mic (or say "woof! woof!"). The
-   placeholder detector should flash yellow, then magenta ("would fire").
-   Claps are too short (under 60 ms) to count as bark-like.
+4. Run `set spell 0` so it responds at once, then play a dog-barking video near the
+   mic. The placeholder detector should flash yellow, then magenta ("would fire").
+   Clapping, footsteps, laughing and coughing can set it off too. Run `set spell 30`
+   when you're done.
 
 ### 2. Collect training data
 
@@ -220,7 +224,13 @@ now say `detector: edge-impulse`. Use `scores on` to watch live scores.
 
 ### 5. Dry run, then arm
 
-Leave it in dry run for a few days with the serial output logged to a file.
+Leave it in dry run for a few days with the serial output logged to a file. This adds
+the time of day to each line and saves it:
+
+```sh
+pio device monitor --filter time --filter log2file
+```
+
 Count the `would_fire` events against what actually happened. Raise
 `threshold` or `k` if it fires on the wrong things. Once you're happy, `arm`.
 
@@ -295,6 +305,18 @@ at 12 V, from the maker's typical curve:
 - It reaches every animal in range, including cats, rabbits and rodents, and dogs that
   weren't barking.
 - Stop using it if the dog cowers, hides, shakes or barks more.
+
+**A neighbour's dog**
+
+- Leave it in dry run first. A dated log of `SPELL` lines gives you something to show the
+  neighbour, or whoever handles noise complaints.
+- Don't arm it without the owner's agreement. You can't see how the dog reacts, or
+  whether it can get away. Long spells often mean a dog is alone, bored or anxious, and
+  an unpleasant sound can make that worse.
+- Don't expect much through a fence. Walls, solid fences and hedges block most
+  ultrasound, and it fades quickly with distance.
+- Recording training clips can pick up people's voices. Check your local rules, and
+  delete any clip with speech in it.
 
 **The law**
 
